@@ -4,8 +4,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#1f3a5f">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Hesap">
 <title>Elektrikçi Hesaplayıcı</title>
 <style>
 *{box-sizing:border-box}
@@ -76,15 +74,15 @@ function calc1(){
     const pct=du/U*100;
     const ok=pct<=lim&&AMP[i]>=I;
     if(ok&&pick===null)pick=i;
-    rows+=`<tr><td>${s} mm²</td><td>${du.toFixed(1)} V</td><td>% ${pct.toFixed(2)}</td><td>${AMP[i]} A</td><td>${ok?'✔':''}</td></tr>`;
+    rows+='<tr><td>'+s+' mm²</td><td>'+du.toFixed(1)+' V</td><td>% '+pct.toFixed(2)+'</td><td>'+AMP[i]+' A</td><td>'+(ok?'✔':'')+'</td></tr>';
   });
   let head;
   if(pick===null)head='<div class="big">240 mm² yetmiyor</div>Paralel kablo gerekebilir.';
   else{
     const du=Math.sqrt(3)*I*L*RHO*pf/SIZES[pick];
-    head=`<div class="big">${SIZES[pick]} mm² bakır</div>Akım: ${I.toFixed(1)} A<br>Gerilim düşümü: ${du.toFixed(1)} V (% ${(du/U*100).toFixed(2)})`;
+    head='<div class="big">'+SIZES[pick]+' mm² bakır</div>Akım: '+I.toFixed(1)+' A<br>Gerilim düşümü: '+du.toFixed(1)+' V (% '+(du/U*100).toFixed(2)+')';
   }
-  $('r1').innerHTML=head+`<table><tr><th>Kesit</th><th>Düşüm</th><th>Yüzde</th><th>Taşıma</th><th></th></tr>${rows}</table>`;
+  $('r1').innerHTML=head+'<table><tr><th>Kesit</th><th>Düşüm</th><th>Yüzde</th><th>Taşıma</th><th></th></tr>'+rows+'</table>';
 }
 ['mode','val','len','volt','pf','lim'].forEach(i=>$(i).oninput=calc1);calc1();
 
@@ -97,15 +95,15 @@ function calc2(){
   if(R==1){sideM=W/2;rowPos=[W/2]}
   else{sideM=(W-(R-1)*rg)/2;for(let i=0;i<R;i++)rowPos.push(sideM+i*rg)}
   const f=x=>Math.round(x*10)/10;
-  let h=`<div class="big">Toplam ${R*N} spot × ${$('watt').value} W = ${R*N*$('watt').value} W</div>`;
-  h+=`<b>Sırada ölçüm sırası:</b><br>Duvardan ilk spota: ${f(endM)} cm<br>Spotlar arası: ${f(sp)} cm (× ${N-1})<br>Son spottan duvara: ${f(endM)} cm<br><br>`;
-  h+=R==1?`<b>Sıra:</b> uzun duvarlardan ${f(sideM)} cm`:`<b>Sıralar:</b><br>Duvardan ilk sıraya: ${f(sideM)} cm<br>Sıralar arası: ${f(rg)} cm (× ${R-1})<br>Son sıradan duvara: ${f(sideM)} cm`;
+  let h='<div class="big">Toplam '+(R*N)+' spot × '+$('watt').value+' W = '+(R*N*$('watt').value)+' W</div>';
+  h+='<b>Sırada ölçüm sırası:</b><br>Duvardan ilk spota: '+f(endM)+' cm<br>Spotlar arası: '+f(sp)+' cm (× '+(N-1)+')<br>Son spottan duvara: '+f(endM)+' cm<br><br>';
+  h+=R==1?'<b>Sıra:</b> uzun duvarlardan '+f(sideM)+' cm':'<b>Sıralar:</b><br>Duvardan ilk sıraya: '+f(sideM)+' cm<br>Sıralar arası: '+f(rg)+' cm (× '+(R-1)+')<br>Son sıradan duvara: '+f(sideM)+' cm';
   if(sideM<0)h+='<br><b style="color:#c00">Sıralar arası mesafe oda genişliğine sığmıyor.</b>';
   $('r2').innerHTML=h;
   const sc=Math.min(340/L,160/W),w=L*sc,hh=W*sc,ox=30,oy=30;
-  let s=`<svg viewBox="0 0 400 ${hh+70}"><rect x="${ox}" y="${oy}" width="${w}" height="${hh}" fill="#fafbfd" stroke="#1f3a5f" stroke-width="2"/>`;
-  rowPos.forEach(py=>{for(let i=0;i<N;i++){s+=`<circle cx="${ox+(endM+i*sp)*sc}" cy="${oy+py*sc}" r="4" fill="#e0a800" stroke="#8a6a00"/>`}});
-  s+=`<text x="${ox+w/2}" y="${oy+hh+22}" text-anchor="middle" font-size="11">${f(sp)} cm aralık</text>`;
+  let s='<svg viewBox="0 0 400 '+(hh+70)+'"><rect x="'+ox+'" y="'+oy+'" width="'+w+'" height="'+hh+'" fill="#fafbfd" stroke="#1f3a5f" stroke-width="2"/>';
+  rowPos.forEach(py=>{for(let i=0;i<N;i++){s+='<circle cx="'+(ox+(endM+i*sp)*sc)+'" cy="'+(oy+py*sc)+'" r="4" fill="#e0a800" stroke="#8a6a00"/>'}});
+  s+='<text x="'+(ox+w/2)+'" y="'+(oy+hh+22)+'" text-anchor="middle" font-size="11">'+f(sp)+' cm aralık</text>';
   $('draw').innerHTML=s+'</svg>';
 }
 ['L','W','rows','cnt','gap','watt'].forEach(i=>$(i).oninput=calc2);calc2();
