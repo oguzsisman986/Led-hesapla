@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1f3a5f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Hesap">
+<title>Elektrikçi Hesaplayıcı</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,sans-serif;background:#f3f5f8;color:#1b2330;padding-bottom:80px}
+h1{font-size:20px;margin:0;padding:16px;background:#1f3a5f;color:#fff}
+.page{display:none;padding:16px}
+.page.on{display:block}
+label{display:block;margin:12px 0 4px;font-weight:600;font-size:15px}
+input,select{width:100%;padding:14px;font-size:18px;border:1px solid #b8c1cf;border-radius:10px;background:#fff}
+.res{margin-top:16px;padding:16px;background:#fff;border-radius:12px;border:1px solid #d5dbe5;font-size:17px;line-height:1.6}
+.big{font-size:26px;font-weight:700;color:#1f3a5f}
+table{width:100%;border-collapse:collapse;margin-top:8px;font-size:15px}
+td,th{padding:6px;border-bottom:1px solid #e3e7ee;text-align:left}
+.tabs{position:fixed;bottom:0;left:0;right:0;display:flex;background:#fff;border-top:1px solid #ccd3de}
+.tabs button{flex:1;padding:18px;font-size:16px;border:0;background:none;font-weight:600;color:#5b6677}
+.tabs button.on{color:#1f3a5f;background:#e8eef7}
+.note{font-size:13px;color:#667;margin-top:12px}
+svg{width:100%;background:#fff;border:1px solid #d5dbe5;border-radius:12px;margin-top:12px}
+</style>
+</head>
+<body>
+<h1>Elektrikçi Hesaplayıcı</h1>
+
+<div id="p1" class="page on">
+<label>Hesap türü</label>
+<select id="mode"><option value="A">Akım (A) biliyorum</option><option value="K">Güç (kW) biliyorum</option></select>
+<label id="valLabel">Akım (A)</label><input id="val" type="number" inputmode="decimal" value="32">
+<label>Hat uzunluğu (m)</label><input id="len" type="number" inputmode="decimal" value="50">
+<label>Gerilim (V, fazlar arası)</label><input id="volt" type="number" inputmode="decimal" value="400">
+<label>Güç faktörü (cos φ)</label><input id="pf" type="number" inputmode="decimal" step="0.01" value="0.85">
+<label>İzin verilen gerilim düşümü</label>
+<select id="lim"><option value="3">Yüzde 3 (aydınlatma)</option><option value="5" selected>Yüzde 5 (diğer)</option></select>
+<div class="res" id="r1"></div>
+<div class="note">Bakır iletken, üç faz. Sonuçlar yaklaşık değerdir, proje şartnamesi ve TS HD 60364 ile kontrol edin.</div>
+</div>
+
+<div id="p2" class="page">
+<label>Oda uzunluğu (m)</label><input id="L" type="number" inputmode="decimal" value="15">
+<label>Oda genişliği (m)</label><input id="W" type="number" inputmode="decimal" value="4">
+<label>Sıra sayısı</label><input id="rows" type="number" inputmode="numeric" value="2">
+<label>Bir sıradaki spot sayısı</label><input id="cnt" type="number" inputmode="numeric" value="11">
+<label>Sıralar arası mesafe (cm, boş bırakırsan otomatik)</label><input id="gap" type="number" inputmode="decimal" value="120">
+<label>Spot gücü</label>
+<select id="watt"><option>9</option><option>12</option><option selected>18</option></select>
+<div class="res" id="r2"></div>
+<div id="draw"></div>
+</div>
+
+<div class="tabs"><button id="t1" class="on">Kablo kesiti</button><button id="t2">Spot yerleşimi</button></div>
+
+<script>
+const $=id=>document.getElementById(id);
+function tab(n){['1','2'].forEach(i=>{$('p'+i).classList.toggle('on',i==n);$('t'+i).classList.toggle('on',i==n)})}
+$('t1').onclick=()=>tab(1);$('t2').onclick=()=>tab(2);
+
+const SIZES=[1.5,2.5,4,6,10,16,25,35,50,70,95,120,150,185,240];
+const AMP=[18,25,34,43,60,80,101,126,153,196,238,276,319,364,430];
+const RHO=0.0225;
+function calc1(){
+  const mode=$('mode').value;
+  $('valLabel').textContent=mode=='A'?'Akım (A)':'Güç (kW)';
+  const v=+$('val').value,L=+$('len').value,U=+$('volt').value,pf=+$('pf').value,lim=+$('lim').value;
+  if(!(v>0&&L>0&&U>0&&pf>0)){$('r1').textContent='Değerleri gir.';return}
+  const I=mode=='A'?v:(v*1000)/(Math.sqrt(3)*U*pf);
+  let rows='',pick=null;
+  SIZES.forEach((s,i)=>{
+    const du=Math.sqrt(3)*I*L*RHO*pf/s;
+    const pct=du/U*100;
+    const ok=pct<=lim&&AMP[i]>=I;
+    if(ok&&pick===null)pick=i;
+    rows+=`<tr><td>${s} mm²</td><td>${du.toFixed(1)} V</td><td>% ${pct.toFixed(2)}</td><td>${AMP[i]} A</td><td>${ok?'✔':''}</td></tr>`;
+  });
+  let head;
+  if(pick===null)head='<div class="big">240 mm² yetmiyor</div>Paralel kablo gerekebilir.';
+  else{
+    const du=Math.sqrt(3)*I*L*RHO*pf/SIZES[pick];
+    head=`<div class="big">${SIZES[pick]} mm² bakır</div>Akım: ${I.toFixed(1)} A<br>Gerilim düşümü: ${du.toFixed(1)} V (% ${(du/U*100).toFixed(2)})`;
+  }
+  $('r1').innerHTML=head+`<table><tr><th>Kesit</th><th>Düşüm</th><th>Yüzde</th><th>Taşıma</th><th></th></tr>${rows}</table>`;
+}
+['mode','val','len','volt','pf','lim'].forEach(i=>$(i).oninput=calc1);calc1();
+
+function calc2(){
+  const L=+$('L').value*100,W=+$('W').value*100,R=Math.max(1,Math.round(+$('rows').value)),N=Math.max(1,Math.round(+$('cnt').value));
+  if(!(L>0&&W>0)){$('r2').textContent='Değerleri gir.';return}
+  const sp=L/N,endM=sp/2;
+  let rg=$('gap').value===''?W/R:+$('gap').value;
+  let sideM,rowPos=[];
+  if(R==1){sideM=W/2;rowPos=[W/2]}
+  else{sideM=(W-(R-1)*rg)/2;for(let i=0;i<R;i++)rowPos.push(sideM+i*rg)}
+  const f=x=>Math.round(x*10)/10;
+  let h=`<div class="big">Toplam ${R*N} spot × ${$('watt').value} W = ${R*N*$('watt').value} W</div>`;
+  h+=`<b>Sırada ölçüm sırası:</b><br>Duvardan ilk spota: ${f(endM)} cm<br>Spotlar arası: ${f(sp)} cm (× ${N-1})<br>Son spottan duvara: ${f(endM)} cm<br><br>`;
+  h+=R==1?`<b>Sıra:</b> uzun duvarlardan ${f(sideM)} cm`:`<b>Sıralar:</b><br>Duvardan ilk sıraya: ${f(sideM)} cm<br>Sıralar arası: ${f(rg)} cm (× ${R-1})<br>Son sıradan duvara: ${f(sideM)} cm`;
+  if(sideM<0)h+='<br><b style="color:#c00">Sıralar arası mesafe oda genişliğine sığmıyor.</b>';
+  $('r2').innerHTML=h;
+  const sc=Math.min(340/L,160/W),w=L*sc,hh=W*sc,ox=30,oy=30;
+  let s=`<svg viewBox="0 0 400 ${hh+70}"><rect x="${ox}" y="${oy}" width="${w}" height="${hh}" fill="#fafbfd" stroke="#1f3a5f" stroke-width="2"/>`;
+  rowPos.forEach(py=>{for(let i=0;i<N;i++){s+=`<circle cx="${ox+(endM+i*sp)*sc}" cy="${oy+py*sc}" r="4" fill="#e0a800" stroke="#8a6a00"/>`}});
+  s+=`<text x="${ox+w/2}" y="${oy+hh+22}" text-anchor="middle" font-size="11">${f(sp)} cm aralık</text>`;
+  $('draw').innerHTML=s+'</svg>';
+}
+['L','W','rows','cnt','gap','watt'].forEach(i=>$(i).oninput=calc2);calc2();
+</script>
+</body>
+</html>
